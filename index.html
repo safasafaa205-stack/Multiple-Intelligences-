@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة البصمة المعرفية الرقمية - أ. صفاء المصري</title>
+    <style>
+        :root {
+            --royal-gold: #D4AF37;
+            --deep-burgundy: #800020;
+            --soft-bg: #1a1a2e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--soft-bg);
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 650px;
+            perspective: 1000px;
+            position: relative;
+        }
+
+        /* واجهات الترحيب والنتائج */
+        .welcome-card, .results-card {
+            background: linear-gradient(135deg, #2c001e 0%, #800020 100%);
+            border: 3px solid var(--royal-gold);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .welcome-card h1 {
+            color: var(--royal-gold);
+            font-size: 2.3em;
+            margin-bottom: 10px;
+        }
+
+        .instructor-tag {
+            font-size: 1.1em;
+            color: #e0e0e0;
+            margin-bottom: 30px;
+            border-bottom: 1px dashed var(--royal-gold);
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid var(--royal-gold);
+            border-radius: 30px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 1.1em;
+            text-align: center;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .input-group input::placeholder { color: #ccc; }
+
+        .guide-box {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.8em;
+        }
+        .guide-item span { display: block; font-weight: bold; color: var(--royal-gold); font-size: 1.2em;}
+
+        /* نظام بطاقات الأسئلة وحركتها الدرامية */
+        .quiz-wrapper {
+            display: none;
+            position: relative;
+            height: 480px;
+        }
+
+        .question-card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            padding: 35px;
+            border-radius: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.6s;
+            opacity: 0;
+            transform: scale(0.8) translateZ(-150px);
+            pointer-events: none;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .question-card.active {
+            opacity: 1;
+            transform: scale(1) translateZ(0px);
+            pointer-events: auto;
+            z-index: 2;
+        }
+
+        .question-card.exit {
+            opacity: 0;
+            transform: scale(0.7) translateY(200px) rotateX(-20deg) translateZ(-300px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .q-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .q-text {
+            font-size: 1.4em;
+            font-weight: bold;
+            text-align: center;
+            margin: 30px 0;
+            line-height: 1.6;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: rgba(255,255,255,0.15);
+            border: 2px solid transparent;
+            color: white;
+            padding: 15px 5px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .option-btn:hover {
+            background: var(--royal-gold);
+            color: var(--deep-burgundy);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(214,175,55,0.4);
+        }
+        .option-btn span { font-size: 0.55em; font-weight: normal; }
+
+        .progress-bar-container {
+            width: 100%;
+            background: rgba(255,255,255,0.1);
+            height: 8px;
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--royal-gold), #fff);
+            transition: width 0.3s;
+        }
+
+        .action-btn {
+            background: var(--royal-gold);
+            color: var(--deep-burgundy);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: 0.3s;
+            margin-top: 20px;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            background: #fff;
+        }
+
+        .results-card { display: none; text-align: right; }
+        .result-row {
+            margin: 12px 0;
+            background: rgba(255,255,255,0.08);
+            padding: 12px 20px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .res-bar-bg { width: 45%; background: rgba(0,0,0,0.3); height: 12px; border-radius: 10px; overflow:hidden;}
+        .res-bar-fill { height: 100%; border-radius: 10px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media print {
+            body { background: white; color: black; padding: 0; }
+            .welcome-card, .quiz-wrapper, .progress-bar-container, .action-btn { display: none !important; }
+            .results-card { display: block !important; background: white !important; color: black !important; border: none; box-shadow: none; width: 100%; }
+            .result-row { background: #eee !important; color: black !important; }
+            .res-bar-bg { border: 1px solid #777; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    
+    <div class="welcome-card" id="welcomeCard">
+        <h1>مقياس البصمة المعرفية</h1>
+        <div class="instructor-tag">بإشراف معلمة التربية الخاصة (موهبة وإبداع): صفاء المصري</div>
+        <p>انطلق في تجربة حركية ممتعة تشمل 80 مؤشراً سلوكياً فريداً لاكتشاف خارطة ذكاءاتك المتعددة</p>
+        
+        <div class="guide-box">
+            <div class="guide-item"><span>4</span>تماماً</div>
+            <div class="guide-item"><span>3</span>بقوة</div>
+            <div class="guide-item"><span>2</span>متوسط</div>
+            <div class="guide-item"><span>1</span>نادراً</div>
+            <div class="guide-item"><span>0</span>أبداً</div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="studentName" placeholder="أدخل اسم الطالب/ة الثلاثي">
+        </div>
+        <div class="input-group">
+            <input type="text" id="studentClass" placeholder="الصف والشعبة (مثال: العاشر ب)">
+        </div>
+        <button class="action-btn" onclick="startGame()">ابدأ التحدي الآن 🎮</button>
+    </div>
+
+    <div class="quiz-wrapper" id="quizWrapper"></div>
+
+    <div class="progress-bar-container" id="progressContainer" style="display: none;">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="results-card" id="resultsCard"></div>
+
+</div>
+
+<script>
+    // الـ 80 مؤشراً سلوكياً الفريدة والكاملة من غير أي تكرار
+    // موزعة بانتظام: (أ: لغوي، ب: منطقي، ج: مكاني، د: موسيقي، هـ: حركي، و: اجتماعي، ز: ذاتي، ح: طبيعي)
+    const questionsList = [
+        // المجموعة 1 (1 - 8)
+        { text: "أستمتع بالقراءة وأجد فيها متعة كبيرة وتوسعاً لمداركي اللغوية.", cat: "أ" },
+        { text: "أميل تلقائياً لحل الألغاز والمسائل الرياضية والمعادلات المعقدة.", cat: "ب" },
+        { text: "أستطيع رسم وتخيل الخرائط الذهنية للأفكار والمعلومات بسهولة.", cat: "ج" },
+        { text: "أدندن بألحان ونغمات معينة لا إرادياً أثناء العمل أو الإنجاز.", cat: "د" },
+        { text: "أفضل المهارات والأنشطة الميدانية التي تتطلب حركات ومجهوداً جسدياً.", cat: "هـ" },
+        { text: "لدي قدرة عالية على فهم مشاعر الآخرين وقراءة لغة أجسادهم.", cat: "و" },
+        { text: "أعرف نقاط قوتي ومناطق النمو الشخصية لدي بدقة وعمق شديدين.", cat: "ز" },
+        { text: "أهتم جداً بالبيئة الطبيعية وتصنيف النباتات والكائنات الحية.", cat: "ح" },
+
+        // المجموعة 2 (9 - 16)
+        { text: "عندما أتعلم مفردة لغوية جديدة أحاول استعمالها في حديثي اليومي.", cat: "أ" },
+        { text: "أعتبر قواعد المنطق والتحليل تحديات مثيرة وشيقة لعقلي.", cat: "ب" },
+        { text: "أستطيع تمييز الاختلافات الدقيقة بين الألوان والخطوط والظلال.", cat: "ج" },
+        { text: "أستمع للأنشطة الصوتية والأناشيد بتركيز لافت وملاحظة مستمرة.", cat: "د" },
+        { text: "لدي قدرة ممتازة على الإحساس بالتوازن والتنسيق الحركي أثناء الرياضة.", cat: "هـ" },
+        { text: "أحب حضور المناسبات والاجتماعات والأنشطة الجماعية باستمرار.", cat: "و" },
+        { text: "أثمن استقلالي الذاتي في اتخاذ قراراتي وتثمين قناعاتي الشخصية.", cat: "ز" },
+        { text: "أنا ماهر في التنبؤ بالتغيرات والظواهر الجوية وتقلبات الطقس.", cat: "ح" },
+
+        // المجموعة 3 (17 - 24)
+        { text: "أحب خوض النقاشات والمناظرات لتوضيح الأفكار والدفاع عنها بالكلمات.", cat: "أ" },
+        { text: "أجيد ملاحظة الأنماط الرقمية ومواطن الانحراف في البيانات الإحصائية.", cat: "ب" },
+        { text: "أستمتع بتصميم النماذج والمجسمات والرسومات الهندسية ثلاثية الأبعاد.", cat: "ج" },
+        { text: "أستطيع الحفاظ على النغمة الصحيحة والإيقاع المنسق أثناء الإنشاد.", cat: "د" },
+        { text: "أتقن الأعمال اليدوية الدقيقة كالفك والتركيب وإصلاح الأدوات المكسورة.", cat: "هـ" },
+        { text: "أعتبر نفسي ماهراً جداً في تكوين صداقات وعلاقات اجتماعية جديدة وسريعة.", cat: "و" },
+        { text: "أقضي وقتاً كافياً للتفكير في ذاتي وأهدافي ورسالتي في الحياة.", cat: "ز" },
+        { text: "أشعر براحة نفسية وطاقة إيجابية عالية عند تواجدي في الهواء الطلق.", cat: "ح" },
+
+        // المجموعة 4 (25 - 32)
+        { text: "أجد سهولة كبيرة في كتابة المقالات، القصص، أو تدوين المذكرات اليومية.", cat: "أ" },
+        { text: "أفضّل تنظيم مهامي اليومية وجداول أعمالي بالترتيب والأرقام والخطوات.", cat: "ب" },
+        { text: "أستطيع توجيه نفسي بسهولة في الأماكن الغريبة والاعتماد على الاتجاهات.", cat: "ج" },
+        { text: "ألتقط النبرات والأصوات المختلفة في البيئة المحيطة بي بسرعة فائقة.", cat: "د" },
+        { text: "أتعلم المهارات الجديدة بشكل أفضل عندما أقوم بتطبيقها جسدياً بيدي.", cat: "هـ" },
+        { text: "يلجأ إلي الأصدقاء عادةً لطلب النصح والمشورة وحل خلافاتهم الشخصية.", cat: "و" },
+        { text: "لدي وعي كامل بالدوافع والأسباب التي تجعلني أتخذ أي سلوك أو رد فعل.", cat: "ز" },
+        { text: "أستمتع برعاية النباتات، الزراعة، أو مراقبة سلوك الحيوانات الأليفة.", cat: "ح" },
+
+        // المجموعة 5 (33 - 40)
+        { text: "أحب ألعاب الكلمات المتقاطعة، التناظر اللفظي، والارتجال اللغوي.", cat: "أ" },
+        { text: "أستمتع بحل المسائل الفكرية التي تعتمد على استراتيجيات الشطرنج أو البرمجة.", cat: "ب" },
+        { text: "أستطيع تخيل شكل الغرفة وكيف ستبدو لو قمت بإعادة ترتيب أثاثها ذهنياً.", cat: "ج" },
+        { text: "أتذكر ألحان الأناشيد القديمة والإعلانات الصوتية بسهولة تامة.", cat: "د" },
+        { text: "أستمتع بالألعاب الحركية التنافسية والأنشطة التي تتطلب مرونة بدنية وعضلية.", cat: "هـ" },
+        { text: "أشعر بالانسجام والراحة التامة عند العمل ضمن فريق أو مشروع جماعي.", cat: "و" },
+        { text: "أضع لنفسي خططاً واضحة لتطوير ذاتي وأسعى جاهداً لتحقيقها بمفردي.", cat: "ز" },
+        { text: "ألاحظ الفروق الدقيقة بين أنواع الصخور، التربة، أو فصائل الأشجار.", cat: "ح" },
+
+        // المجموعة 6 (41 - 48)
+        { text: "أستمع بانتباه شديد للخطباء والمحاضرين وأركز في صياغتهم للجمل.", cat: "أ" },
+        { text: "أحب التساؤل عن كيفية عمل الأشياء من حولي وتحليل العلاقات السببية لها.", cat: "ب" },
+        { text: "أستمتع بمشاهدة الأفلام، الصور، والرسوم التوضيحية البيانية وتفسيرها.", cat: "ج" },
+        { text: "ألاحظ فوراً عندما يعزف شخص ما نغمة غير متناسقة أو خارجة عن الإيقاع.", cat: "د" },
+        { text: "أستعمل تعابير وجهي وإيماءات جسدي بشكل دائم لإيصال أفكاري للآخرين.", cat: "هـ" },
+        { text: "لدي شبكة علاقات واسعة وأعتبر شخصاً محبوباً ومرحباً به في المجموعات.", cat: "و" },
+        { text: "أتقبل النقد البناء بصدر رحب وأحوله لفرصة حقيقية لتقويم سلوكي وفهم نفسي.", cat: "ز" },
+        { text: "أهتم بمتابعة البرامج الوثائقية التي تتحدث عن الفضاء، المحيطات، والطبيعة.", cat: "ح" },
+
+        // المجموعة 7 (49 - 56)
+        { text: "لدي القدرة على التعبير عن الأفكار المعقدة بكلمات بسيطة ومقنعة للآخرين.", cat: "أ" },
+        { text: "تستهويني برامج الحساب الذهني السريع وتدقيق الميزانيات المالية.", cat: "ب" },
+        { text: "أستطيع رسم الأشياء بدقة وتجسيدها على الورق كما أراها في الواقع.", cat: "ج" },
+        { text: "أجد أن للموسيقى أو النغمات الهادئة تأثيراً عميقاً في زيادة تركيزي الدراسي.", cat: "د" },
+        { text: "أحب ممارسة المشي، الركض، أو مهارات الدفاع عن النفس لرفع لياقتي.", cat: "هـ" },
+        { text: "أمتلك حس التعاطف فأشعر بآلام المحيطين بي وأسعى للتخفيف عنهم بصدق.", cat: "و" },
+        { text: "لدي سجل خاص أو مذكرات سرية أكتب فيها مشاعري وتأملاتي الخاصة بانتظام.", cat: "ز" },
+        { text: "أحرص على اقتناء النباتات داخل غرفتي وأشعر بمسؤولية تجاه ريها والاعتناء بها.", cat: "ح" },
+
+        // المجموعة 8 (57 - 64)
+        { text: "أتذكر الأسماء، التواريخ، والعناوين المكتوبة بسرعة أكبر من تذكر الوجوه.", cat: "أ" },
+        { text: "أجيد وضع فرضيات علمية وتجربتها للوصول إلى استنتاجات منطقية مدعمة.", cat: "ب" },
+        { text: "أهتم بفنون الديكور، التنسيق المعماري، واختيار الألوان المتناغمة للمكان.", cat: "ج" },
+        { text: "أستطيع تقليد الأصوات، النبرات، والمقامات الإنشادية ببراعة وإتقان.", cat: "د" },
+        { text: "لدي قدرة عالية على التحكم في حركات جسدي وثبات يدي أثناء العمل الدقيق.", cat: "هـ" },
+        { text: "أستطيع قراءة الأجواء العامة للمجموعات وقيادة الحوار بذكاء لتجنب النزاعات.", cat: "و" },
+        { text: "أعرف تماماً ما هي قيمي ومبادئي الثابتة التي لا يمكنني التخلي عنها أبداً.", cat: "ز" },
+        { text: "أفضل قضاء الإجازات في التخييم، تسلق الجبال، أو استكشاف المحميات الطبيعية.", cat: "ح" },
+
+        // المجموعة 9 (65 - 72)
+        { text: "أستمتع بإلقاء الشعر، الخطابة، أو تقديم الإذاعة المدرسية بطلاقة وثقة.", cat: "أ" },
+        { text: "أجد متعة في تفكيك المشكلات الصعبة وعزل المتغيرات للوصول لنتيجة رياضية.", cat: "ب" },
+        { text: "أستطيع بسهولة قراءة وفهم الخرائط الجغرافية ومخططات البناء الهندسية.", cat: "ج" },
+        { text: "أهتم بمعرفة تاريخ الآلات الموسيقية وكيفية توليد النغمات وتراكيبها وصوتها.", cat: "د" },
+        { text: "أشعر بالحيوية والنشاط عند القيام بالتمارين البدنية الصباحية ولا أتكاسل عنها.", cat: "هـ" },
+        { text: "أبادر دائماً بالترحيب بالأشخاص الجدد في الصف أو العمل لدمجهم اجتماعياً.", cat: "و" },
+        { text: "أعتمد على تقييمي الداخلي لنجاحاتي ولا أنتظر المديح أو الثناء من الآخرين.", cat: "ز" },
+        { text: "أدعم بشدة حملات الحفاظ على الحياة الفطرية وحماية الكائنات المهددة بالانقراض.", cat: "ح" },
+
+        // المجموعة 10 (73 - 80)
+        { text: "أجيد اختيار الجمل والعبارات المناسبة لإقناع الشخص المقابل بوجهة نظري.", cat: "أ" },
+        { text: "أبحث دائماً عن التفسير العلمي والمنطقي وراء الأحداث والظواهر الغريبة.", cat: "ب" },
+        { text: "أستطيع إنشاء وتصميم عروض مرビئية وجاذبة بصرياً باستخدام البرامج الحديثة.", cat: "ج" },
+        { text: "يمكنني بسهولة تمييز صوت كل آلة منفردة عند الاستماع لعزف فرقة كاملة.", cat: "د" },
+        { text: "أحب تجربة الحرف التقليدية كالنجارة، النحت، الخياطة، أو التركيبات الفنية.", cat: "هـ" },
+        { text: "أستطيع إلهام من حولي وتحفيزهم لتحقيق الأهداف المشتركة بكفاءة وحماس.", cat: "و" },
+        { text: "لدي قدرة عالية على ضبط مشاعري وانفعالاتي وتوجيهها بشكل إيجابي ومثمر.", cat: "ز" },
+        { text: "أشعر بارتباط روحي وثيق بالطبيعة والكون ويعزز ذلك من تأملي وهدوئي الداخلي.", cat: "ح" }
+    ];
+
+    const visualStyles = {
+        "أ": { n: "الذكاء اللغوي", bg: "linear-gradient(135deg, #0f2027, #203a43, #2c5364)", col: "#4db6ac", job: "المحاماة، الصحافة، التأليف والترجمة، السلك الدبلوماسي" },
+        "ب": { n: "الذكاء المنطقي", bg: "linear-gradient(135deg, #1d1d2c, #232946, #485460)", col: "#64b5f6", job: "الهندسة، البرمجة وتطوير الذكاء الاصطناعي، البحث العلمي، التحليل المالي" },
+        "ج": { n: "الذكاء المكاني", bg: "linear-gradient(135deg, #004d40, #00796b, #009688)", col: "#81c784", job: "الهندسة المعمارية، التصميم الجغرافي والجرافيكي، الجراحة، الطيران" },
+        "د": { n: "الذكاء الموسيقي", bg: "linear-gradient(135deg, #311b92, #4527a0, #5e35b1)", col: "#ba68c8", job: "التلحين، الهندسة الصوتية، التربية الموسيقية، النقد الفني" },
+        "هـ": { n: "الذكاء الحركي", bg: "linear-gradient(135deg, #e65100, #f57c00, #ffb74d)", col: "#ffb74d", job: "الرياضة المحترفة، الفنون الحرفية والنحت، العمليات الجراحية الدقيقة، التمثيل" },
+        "و": { n: "الذكاء الاجتماعي", bg: "linear-gradient(135deg, #bf360c, #d84315, #ff7043)", col: "#ffd54f", job: "الإدارة والقيادة، التعليم والتدريب، الاستشارات النفسية، العلاقات العامة" },
+        "ز": { n: "الذكاء الذاتي", bg: "linear-gradient(135deg, #4a148c, #7b1fa2, #9c27b0)", col: "#f48fb1", job: "ريادة الأعمال، التخطيط الاستراتيجي، علم النفس والبحوث الفلسفية، الاستشارات الذاتية" },
+        "ح": { n: "الذكاء الطبيعي", bg: "linear-gradient(135deg, #1b5e20, #2e7d32, #4caf50)", col: "#a5d6a7", job: "الطب البيطري، علوم البيئة والأرصاد، الهندسة الزراعية، الجيولوجيا" }
+    };
+
+    let currentQuestionIndex = 0;
+    let studentScores = { "أ":0, "ب":0, "ج":0, "د":0, "هـ":0, "و":0, "ز":0, "ح":0 };
+
+    window.onload = () => {
+        if(localStorage.getItem('safaa_game_name')) {
+            document.getElementById('studentName').value = localStorage.getItem('safaa_game_name');
+            document.getElementById('studentClass').value = localStorage.getItem('safaa_game_grade');
+        }
+    };
+
+    function startGame() {
+        const name = document.getElementById('studentName').value;
+        const sClass = document.getElementById('studentClass').value;
+
+        if(!name || !sClass) {
+            alert("لطفاً أستاذة صفاء، يرجى تعبئة اسم الطالب والصف لبدء الحفظ التلقائي والمعتمد.");
+            return;
+        }
+
+        localStorage.setItem('safaa_game_name', name);
+        localStorage.setItem('safaa_game_grade', sClass);
+
+        document.getElementById('welcomeCard').style.display = 'none';
+        document.getElementById('quizWrapper').style.display = 'block';
+        document.getElementById('progressContainer').style.display = 'block';
+
+        buildQuizCards();
+    }
+
+    function buildQuizCards() {
+        const wrapper = document.getElementById('quizWrapper');
+        wrapper.innerHTML = "";
+
+        questionsList.forEach((q, idx) => {
+            const style = visualStyles[q.cat];
+            const card = document.createElement('div');
+            card.className = `question-card ${idx === 0 ? 'active' : ''}`;
+            card.id = `card-${idx}`;
+            card.style.background = style.bg;
+
+            card.innerHTML = `
+                <div class="q-header">
+                    <span>البعد المستهدف: ${style.n}</span>
+                    <span>المؤشر السلوكي: ${idx + 1} / 80</span>
+                </div>
+                <div class="q-text">${q.text}</div>
+                <div class="options-container">
+                    <button class="option-btn" onclick="submitAnswer(${idx}, '4', '${q.cat}')">4 <span>ينطبق تماماً</span></button>
+                    <button class="option-btn" onclick="submitAnswer(${idx}, '3', '${q.cat}')">3 <span>ينطبق بقوة</span></button>
+                    <button class="option-btn" onclick="submitAnswer(${idx}, '2', '${q.cat}')">2 <span>متوسط</span></button>
+                    <button class="option-btn" onclick="submitAnswer(${idx}, '1', '${q.cat}')">1 <span>نادراً</span></button>
+                    <button class="option-btn" onclick="submitAnswer(${idx}, '0', '${q.cat}')">0 <span>أبداً</span></button>
+                </div>
+            `;
+            wrapper.appendChild(card);
+        });
+        updateProgress();
+    }
+
+    function submitAnswer(idx, val, cat) {
+        studentScores[cat] += parseInt(val);
+
+        const currentCard = document.getElementById(`card-${idx}`);
+        currentCard.classList.add('exit');
+        currentCard.classList.remove('active');
+
+        currentQuestionIndex++;
+
+        if(currentQuestionIndex < 80) {
+            setTimeout(() => {
+                const nextCard = document.getElementById(`card-${currentQuestionIndex}`);
+                nextCard.classList.add('active');
+                updateProgress();
+            }, 200);
+        } else {
+            setTimeout(() => {
+                showFinalAnalysis();
+            }, 600);
+        }
+    }
+
+    function updateProgress() {
+        const progressFill = document.getElementById('progressFill');
+        const percentage = (currentQuestionIndex / 80) * 100;
+        progressFill.style.width = `${percentage}%`;
+    }
+
+    function showFinalAnalysis() {
+        document.getElementById('quizWrapper').style.display = 'none';
+        document.getElementById('progressContainer').style.display = 'none';
+        
+        const resCard = document.getElementById('resultsCard');
+        resCard.style.display = 'block';
+
+        const name = localStorage.getItem('safaa_game_name');
+        const grade = localStorage.getItem('safaa_game_grade');
+
+        let html = `
+            <h2 style="text-align:center; color:var(--royal-gold); font-size:2em; margin-top:0;">📊 التقرير الختامي المعتمد لبصمة الطالب المعرفية</h2>
+            <p style="text-align:center; font-size:1.1em; border-bottom:1.5px solid var(--royal-gold); padding-bottom:15px;">
+                <strong>الطالب/ة:</strong> ${name} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>الصف:</strong> ${grade}
+            </p>
+            <h3>📊 تحليل الأبعاد الثمانية للذكاء (الدرجة الكلية لكل بعد 40 درجة):</h3>
+        `;
+
+        const sortedCats = Object.keys(studentScores).sort((a,b) => studentScores[b] - studentScores[a]);
+
+        sortedCats.forEach(cat => {
+            const rawScore = studentScores[cat];
+            const percentage = (rawScore / 40) * 100;
+            const style = visualStyles[cat];
+
+            html += `
+                <div class="result-row">
+                    <span style="font-weight:bold; width:30%; color:${style.col};">${style.n}</span>
+                    <div class="res-bar-bg">
+                        <div class="res-bar-fill" style="width:${percentage}%; background:${style.col};"></div>
+                    </div>
+                    <span style="font-weight:bold; width:20%; text-align:left;">${rawScore} / 40 درجة</span>
+                </div>
+            `;
+        });
+
+        const topCat = sortedCats[0];
+        const growthCat = sortedCats[7];
+
+        html += `
+            <div style="margin-top:35px; background:rgba(0,0,0,0.4); padding:25px; border-radius:15px; border-right:6px solid var(--royal-gold);">
+                <h3 style="color:var(--royal-gold); margin-top:0; font-size:1.4em;">🔝 قمة الذكاء الإبداعي (نقطة القوة الكبرى):</h3>
+                <p>يظهر الطالب/ة مؤشرات استثنائية وعميقة في <strong>${visualStyles[topCat].n}</strong> بحصيلة نقاط بلغت <strong>${studentScores[topCat]} من 40</strong>.</p>
+                <p><strong>التوصية المهنية المستقبلية:</strong> يُنصح بتوجيه الطالب ودعمه للتميز والتمكين في مسارات ترتبط بـ: <span style="color:var(--royal-gold); font-weight:bold;">${visualStyles[topCat].job}</span>.</p>
+                
+                <h3 style="color:#ff8a80; margin-top:25px; font-size:1.4em;">🌱 منطقة النمو الواعدة (الذكاء الأقل تكراراً):</h3>
+                <p>يقع <strong>${visualStyles[growthCat].n}</strong> كمنطقة نمو تحتاج إلى الدعم البيداغوجي المخصص، وهو ما يعزز أهمية تقديم استراتيجيات تعلم تفاعلية لبناء وتطوير هذا البعد مستقبلاً.</p>
+            </div>
+            
+            <div style="text-align:center; margin-top:35px;">
+                <p style="font-weight:bold; font-size:1.2em; color:var(--royal-gold);">وثيقة تربوية رسمية صادرة ومحفوظة لدى: أ. صفاء المصري</p>
+                <button class="action-btn" onclick="window.print()">🖨️ طباعة السجل الرسمي للتقرير</button>
+                <button class="action-btn" style="background:#444; color:#fff; margin-right:10px;" onclick="resetGame()">إعادة التقييم 🔄</button>
+            </div>
+        `;
+
+        resCard.innerHTML = html;
+        resCard.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetGame() {
+        currentQuestionIndex = 0;
+        studentScores = { "أ":0, "ب":0, "ج":0, "د":0, "هـ":0, "و":0, "ز":0, "ح":0 };
+        document.getElementById('resultsCard').style.display = 'none';
+        document.getElementById('welcomeCard').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
